@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Manager | JsonPowerDB</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #17233b;
+      --muted: #667085;
+      --line: #e7ebf2;
+      --brand: #3157d5;
+    }
+
+    body {
+      background: #f4f6fb;
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    .navbar {
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #3157d5, #6b8cff);
+      display: inline-grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 8px 28px rgba(20, 35, 70, .045);
+    }
+
+    .form-control,
+    .form-select {
+      border-color: #dce2ec;
+      min-height: 43px;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+      border-color: #8da4ff;
+      box-shadow: 0 0 0 .2rem rgba(49, 87, 213, .12);
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      border-color: var(--brand);
+    }
+
+    .eyebrow {
+      color: var(--muted);
+      font-size: .76rem;
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      font-weight: 700;
+    }
+
+    .status {
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: none;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .status.show {
+      display: block;
+    }
+
+    .table thead th {
+      color: #667085;
+      font-size: .76rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .table td {
+      vertical-align: middle;
+    }
+
+    .config-note {
+      font-size: .86rem;
+      color: var(--muted);
+    }
+
+    .required:after {
+      content: " *";
+      color: #dc3545;
+    }
+
+    footer {
+      color: #7b8496;
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="navbar py-3">
+    <div class="container d-flex align-items-center gap-3">
+      <span class="brand-mark">JP</span>
+      <div>
+        <div class="fw-bold">Project Manager</div>
+        <div class="small text-secondary">Powered by JsonPowerDB</div>
+      </div>
+      <button class="btn btn-outline-secondary btn-sm ms-auto" data-bs-toggle="modal"
+        data-bs-target="#settingsModal">Database settings</button>
+    </div>
+  </nav>
+
+  <main class="container py-4 py-lg-5">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <section class="card p-4">
+          <div class="eyebrow mb-1">Project workspace</div>
+          <h2 class="h4 fw-bold mb-1">Project details</h2>
+          <p class="text-secondary small mb-4">Enter a Project ID and choose an action. Existing projects can be loaded
+            and updated.</p>
+
+          <div id="notice" class="status mb-3" role="status" aria-live="polite"></div>
+          <form id="projectForm" novalidate>
+            <div class="mb-3">
+              <label class="form-label required" for="projectId">Project ID</label>
+              <input class="form-control" id="projectId" maxlength="60" placeholder="e.g. PRJ-001" required>
+              <div class="form-text">Use a unique ID. Press Enter or select Load to find an existing project.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label required" for="projectName">Project name</label>
+              <input class="form-control" id="projectName" maxlength="120" placeholder="Enter project name" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label required" for="assignedTo">Assigned to</label>
+              <input class="form-control" id="assignedTo" maxlength="100" placeholder="Student / developer name"
+                required>
+            </div>
+            <div class="row g-3">
+              <div class="col-sm-6 mb-3">
+                <label class="form-label required" for="assignmentDate">Assignment date</label>
+                <input type="date" class="form-control" id="assignmentDate" required>
+              </div>
+              <div class="col-sm-6 mb-3">
+                <label class="form-label required" for="deadline">Deadline</label>
+                <input type="date" class="form-control" id="deadline" required>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 pt-2">
+              <button type="button" class="btn btn-outline-primary" id="loadBtn">Load by ID</button>
+              <button type="button" class="btn btn-primary" id="saveBtn">Save project</button>
+              <button type="button" class="btn btn-warning" id="updateBtn" disabled>Update</button>
+              <button type="button" class="btn btn-outline-secondary" id="resetBtn">Reset</button>
+            </div>
+            <div class="small text-secondary mt-3" id="formMode">Mode: New project</div>
+          </form>
+        </section>
+      </div>
+
+      <div class="col-lg-7">
+        <section class="card p-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+              <div class="eyebrow mb-1">Database records</div>
+              <h2 class="h4 fw-bold mb-0">Saved projects</h2>
+            </div>
+            <button class="btn btn-outline-primary btn-sm" id="refreshBtn">Refresh list</button>
+          </div>
+          <div class="config-note mb-3" id="dbLabel">Database: COLLEGE-DB · Relation: PROJECT-TABLE</div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>Assigned to</th>
+                  <th>Deadline</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="projectsBody">
+                <tr>
+                  <td colspan="4" class="text-center text-secondary py-4">Connect your JPDB token, then refresh the
+                    list.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="small text-secondary mt-3" id="listMeta"></div>
+        </section>
+
+        <section class="card p-4 mt-4">
+          <div class="eyebrow mb-2">How it works</div>
+          <div class="row g-3">
+            <div class="col-sm-4">
+              <div class="fw-semibold">Create</div>
+              <div class="small text-secondary">PUT inserts a new project.</div>
+            </div>
+            <div class="col-sm-4">
+              <div class="fw-semibold">Read</div>
+              <div class="small text-secondary">GET_BY_KEY / GET_ALL retrieve records.</div>
+            </div>
+            <div class="col-sm-4">
+              <div class="fw-semibold">Update</div>
+              <div class="small text-secondary">UPDATE modifies a loaded record.</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <footer class="text-center small mt-5">Project Management Form · HTML, Bootstrap, JavaScript and JsonPowerDB
+    </footer>
+  </main>
+
+  <div class="modal fade" id="settingsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">JsonPowerDB settings</h5><button type="button" class="btn-close"
+            data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-warning small">Use your own connection token from JPDB Dashboard → Tools → Tokens →
+            connection-token. Never use a token copied from a tutorial or another person's account.</div>
+          <div class="mb-3">
+            <label class="form-label required" for="tokenInput">Connection token</label>
+            <input type="password" class="form-control" id="tokenInput" autocomplete="off"
+              placeholder="Paste your connection token">
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="baseInput">API base URL</label>
+            <input class="form-control" id="baseInput" value="http://api.login2explore.com:5577" spellcheck="false">
+            <div class="form-text">Official JPDB documentation lists this HTTP endpoint. If your JPDB dashboard/course
+              specifies another endpoint, enter it here.</div>
+          </div>
+          <div class="row g-3">
+            <div class="col-6"><label class="form-label required" for="dbInput">Database</label><input
+                class="form-control" id="dbInput" value="COLLEGE-DB"></div>
+            <div class="col-6"><label class="form-label required" for="relInput">Relation</label><input
+                class="form-control" id="relInput" value="PROJECT-TABLE"></div>
+          </div>
+          <div class="config-note mt-3">Settings are stored in this browser's local storage on this device only.</div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary" id="saveSettingsBtn">Save settings</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const DEFAULTS = {
+        baseUrl: "https://api.login2explore.com:5577",
+        dbName: "COLLEGE-DB",
+        relName: "PROJECT-TABLE",
+        token: "90933339|-31949157329585302|90902617"
+      };
+      let settings = { ...DEFAULTS, ...loadSettings() };
+      let currentRecordNo = null;
+      const $ = (id) => document.getElementById(id);
+
+      function loadSettings() {
+        try { return JSON.parse(localStorage.getItem("jpdbProjectSettings") || "{}"); }
+        catch { return {}; }
+      }
+      function persistSettings() {
+        localStorage.setItem("jpdbProjectSettings", JSON.stringify(settings));
+      }
+      function showNotice(message, type = "info") {
+        const box = $("notice");
+        box.className = `status show alert alert-${type} mb-3`;
+        box.textContent = message;
+      }
+      function hideNotice() {
+        $("notice").className = "status mb-3";
+        $("notice").textContent = "";
+      }
+      function updateLabels() {
+        $("dbLabel").textContent = `Database: ${settings.dbName} · Relation: ${settings.relName}`;
+      }
+      function syncSettingsForm() {
+        $("tokenInput").value = settings.token || "";
+        $("baseInput").value = settings.baseUrl;
+        $("dbInput").value = settings.dbName;
+        $("relInput").value = settings.relName;
+      }
+      function ensureConfigured() {
+        if (!settings.token || settings.token.trim().length < 8) {
+          showNotice("Add your own JPDB connection token in Database settings before using the database.", "warning");
+          bootstrap.Modal.getOrCreateInstance($("settingsModal")).show();
+          return false;
+        }
+        if (!settings.baseUrl || !/^https?:\/\//i.test(settings.baseUrl)) {
+          showNotice("Enter a valid API base URL beginning with http:// or https://.", "warning");
+          return false;
+        }
+        return true;
+      }
+
+      async function jpdbRequest(endpoint, payload) {
+        const url = settings.baseUrl.replace(/\/+$/, "") + endpoint;
+        let response;
+        try {
+          response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify({ token: settings.token, ...payload })
+          });
+        } catch (error) {
+          throw new Error("Could not reach the JPDB API. Check the API base URL, internet connection, browser CORS/network errors, and whether the endpoint supports HTTPS. " + error.message);
+        }
+        const raw = await response.text();
+        let result;
+        try { result = JSON.parse(raw); }
+        catch { throw new Error(`JPDB returned a non-JSON response (HTTP ${response.status}). ${raw.slice(0, 250)}`); }
+
+        if (!response.ok || result.status !== 200) {
+          const status = result.status ?? response.status;
+          let detail = result.message || response.statusText || "Unknown API error";
+          if (status === 401) detail += " — JPDB says the connection token is invalid. Generate/copy your own connection-token from Dashboard → Tools → Tokens.";
+          if (status === 400) detail += " — Check database/relation names, command syntax, and whether the relation/record exists.";
+          throw new Error(`JPDB error ${status}: ${detail}`);
+        }
+        return result;
+      }
+
+      function formData() {
+        const data = {
+          Project_ID: $("projectId").value.trim(),
+          Project_Name: $("projectName").value.trim(),
+          Assigned_To: $("assignedTo").value.trim(),
+          Assignment_Date: $("assignmentDate").value,
+          Deadline: $("deadline").value
+        };
+        for (const [key, value] of Object.entries(data)) {
+          if (!value) {
+            const labels = { Project_ID: "Project ID", Project_Name: "Project name", Assigned_To: "Assigned to", Assignment_Date: "Assignment date", Deadline: "Deadline" };
+            throw new Error(`${labels[key]} is required.`);
+          }
+        }
+        if (data.Deadline < data.Assignment_Date) throw new Error("Deadline cannot be earlier than the assignment date.");
+        return data;
+      }
+      function setFormEnabled(enabled) {
+        ["projectName", "assignedTo", "assignmentDate", "deadline"].forEach(id => $(id).disabled = !enabled);
+      }
+      function resetForm() {
+        $("projectForm").reset();
+        $("projectId").disabled = false;
+        setFormEnabled(true);
+        $("saveBtn").disabled = false;
+        $("updateBtn").disabled = true;
+        currentRecordNo = null;
+        $("formMode").textContent = "Mode: New project";
+        hideNotice();
+        $("projectId").focus();
+      }
+      function fillForm(data, recNo) {
+        $("projectId").value = data.Project_ID || "";
+        $("projectName").value = data.Project_Name || "";
+        $("assignedTo").value = data.Assigned_To || "";
+        $("assignmentDate").value = data.Assignment_Date || "";
+        $("deadline").value = data.Deadline || "";
+        $("projectId").disabled = true;
+        currentRecordNo = recNo;
+        $("saveBtn").disabled = true;
+        $("updateBtn").disabled = false;
+        $("formMode").textContent = `Mode: Editing existing project · Record #${recNo}`;
+        setFormEnabled(true);
+      }
+
+      async function loadProject() {
+        if (!ensureConfigured()) return;
+        const id = $("projectId").value.trim();
+        if (!id) { showNotice("Enter a Project ID first.", "warning"); return; }
+        hideNotice();
+        $("loadBtn").disabled = true;
+        try {
+          const result = await jpdbRequest("/api/irl", {
+            cmd: "GET_BY_KEY", dbName: settings.dbName, rel: settings.relName,
+            createTime: true, updateTime: true, jsonStr: { Project_ID: id }
+          });
+          console.log("GET_ALL response:", result);
+          const data = result.data;
+          if (!data || !data.record) throw new Error("JPDB response did not contain a project record.");
+          fillForm(data.record, data.rec_no);
+          showNotice("Project loaded. You can now update it.", "success");
+        } catch (error) {
+          const msg = error.message || "";
+          if (/400|not found|no data|does not exist/i.test(msg)) {
+            currentRecordNo = null;
+            $("projectId").disabled = false;
+            setFormEnabled(true);
+            $("saveBtn").disabled = false;
+            $("updateBtn").disabled = true;
+            $("formMode").textContent = "Mode: New project";
+            showNotice("No matching project was found. Complete the form and select Save project.", "info");
+          } else showNotice(msg, "danger");
+        } finally { $("loadBtn").disabled = false; }
+      }
+
+      async function saveProject() {
+        if (!ensureConfigured()) return;
+        let data;
+        try { data = formData(); } catch (error) { showNotice(error.message, "warning"); return; }
+        $("saveBtn").disabled = true;
+        try {
+          const result = await jpdbRequest("/api/iml", {
+            cmd: "PUT", dbName: settings.dbName, rel: settings.relName, jsonStr: data
+          });
+          showNotice(`Project saved successfully. JPDB record number: ${(result.data?.rec_no || []).join(", ") || "created"}.`, "success");
+          resetForm();
+          await refreshProjects(false);
+        } catch (error) {
+          showNotice(error.message, "danger");
+          $("saveBtn").disabled = false;
+        }
+      }
+
+      async function updateProject() {
+        if (!ensureConfigured()) return;
+        if (!currentRecordNo) { showNotice("Load an existing project before updating it.", "warning"); return; }
+        let data;
+        try { data = formData(); } catch (error) { showNotice(error.message, "warning"); return; }
+        delete data.Project_ID;
+        $("updateBtn").disabled = true;
+        try {
+          await jpdbRequest("/api/iml", {
+            cmd: "UPDATE", dbName: settings.dbName, rel: settings.relName,
+            jsonStr: { [String(currentRecordNo)]: data }
+          });
+          showNotice("Project updated successfully.", "success");
+          resetForm();
+          await refreshProjects(false);
+        } catch (error) {
+          showNotice(error.message, "danger");
+          $("updateBtn").disabled = false;
+        }
+      }
+
+      async function deleteProject(recNo, projectId) {
+        if (!ensureConfigured()) return;
+        if (!confirm(`Delete project ${projectId}? This cannot be undone.`)) return;
+        try {
+          await jpdbRequest("/api/iml", {
+            cmd: "REMOVE", dbName: settings.dbName, rel: settings.relName,
+            record: Number(recNo), jsonStr: {}
+          });
+          showNotice(`Project ${projectId} was deleted.`, "success");
+          if (currentRecordNo === Number(recNo)) resetForm();
+          await refreshProjects(false);
+        } catch (error) { showNotice(error.message, "danger"); }
+      }
+
+      async function refreshProjects(showSuccess = true) {
+        if (!ensureConfigured()) return;
+        const body = $("projectsBody");
+        body.innerHTML = '<tr><td colspan="4" class="text-center text-secondary py-4">Loading projects…</td></tr>';
+        $("refreshBtn").disabled = true;
+        try {
+          const result = await jpdbRequest("/api/irl", {
+            cmd: "GET_ALL", dbName: settings.dbName, rel: settings.relName,
+            pageNo: 1, pageSize: 100, createTime: true, updateTime: true
+          });
+          console.log("FULL GET_ALL RESPONSE:", JSON.stringify(result, null, 2));
+          const responseData = typeof result.data === "string"
+            ? JSON.parse(result.data)
+            : result.data;
+
+          const records = responseData?.json_records || [];
+          body.innerHTML = "";
+          if (!records.length) {
+            body.innerHTML = '<tr><td colspan="4" class="text-center text-secondary py-4">No projects found in this relation yet.</td></tr>';
+          } else {
+            records.forEach(item => {
+              const r = item.record || {};
+              const tr = document.createElement("tr");
+              const projectCell = document.createElement("td");
+              const strong = document.createElement("div"); strong.className = "fw-semibold"; strong.textContent = r.Project_Name || "(Untitled project)";
+              const small = document.createElement("div"); small.className = "small text-secondary"; small.textContent = r.Project_ID || "";
+              projectCell.append(strong, small);
+              const assigned = document.createElement("td"); assigned.textContent = r.Assigned_To || "—";
+              const deadline = document.createElement("td"); deadline.textContent = r.Deadline || "—";
+              const actions = document.createElement("td");
+              const edit = document.createElement("button"); edit.className = "btn btn-sm btn-outline-primary me-1"; edit.textContent = "Edit";
+              edit.addEventListener("click", () => { $("projectId").value = r.Project_ID || ""; loadProject(); });
+              const del = document.createElement("button"); del.className = "btn btn-sm btn-outline-danger"; del.textContent = "Delete";
+              del.addEventListener("click", () => deleteProject(item.rec_no, r.Project_ID || "this project"));
+              actions.append(edit, del);
+              tr.append(projectCell, assigned, deadline, actions);
+              body.appendChild(tr);
+            });
+          }
+          $("listMeta").textContent = `${records.length} project(s) shown · First 100 records`;
+          if (showSuccess) showNotice("Project list refreshed.", "success");
+        } catch (error) {
+          body.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-4">Could not load records. See the error message above.</td></tr>';
+          showNotice(error.message, "danger");
+          $("listMeta").textContent = "";
+        } finally { $("refreshBtn").disabled = false; }
+      }
+
+      $("loadBtn").addEventListener("click", loadProject);
+      $("saveBtn").addEventListener("click", saveProject);
+      $("updateBtn").addEventListener("click", updateProject);
+      $("resetBtn").addEventListener("click", resetForm);
+      $("refreshBtn").addEventListener("click", () => refreshProjects());
+      $("projectId").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); loadProject(); } });
+      $("saveSettingsBtn").addEventListener("click", () => {
+        const token = $("tokenInput").value.trim();
+        const baseUrl = $("baseInput").value.trim().replace(/\/+$/, "");
+        const dbName = $("dbInput").value.trim();
+        const relName = $("relInput").value.trim();
+        if (!token || !baseUrl || !dbName || !relName) { showNotice("All database settings are required.", "warning"); return; }
+        if (!/^https?:\/\//i.test(baseUrl)) { showNotice("API base URL must begin with http:// or https://.", "warning"); return; }
+        settings = { token, baseUrl, dbName, relName };
+        persistSettings();
+        updateLabels();
+        bootstrap.Modal.getOrCreateInstance($("settingsModal")).hide();
+        showNotice("Database settings saved in this browser.", "success");
+        refreshProjects(false);
+      });
+
+      updateLabels();
+      syncSettingsForm();
+      setFormEnabled(true);
+      if (settings.token) refreshProjects(false);
+      else {
+        $("projectsBody").innerHTML = '<tr><td colspan="4" class="text-center text-secondary py-4">Open Database settings and add your connection token.</td></tr>';
+      }
+    })();
+  </script>
+</body>
+
+</html>
